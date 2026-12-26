@@ -1,0 +1,1510 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CampusSwap — UiTM Student Marketplace Prototype</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --cs-purple: #4B1E6D;
+      --cs-purple-deep: #34124E;
+      --cs-gold: #D4A017;
+      --cs-amber: #F5B800;
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #EFEBF5;
+      color: #181320;
+    }
+
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+
+    @keyframes toastPop {
+      from { transform: translateY(10px); opacity: 0; }
+      to { transform: translateY(0); opacity: 1; }
+    }
+    .toast-pop {
+      animation: toastPop 0.2s ease-out forwards;
+    }
+
+    /* Full-viewport mobile frame on desktop, edge-to-edge on mobile */
+    .mobile-stage {
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, rgba(75, 30, 109, 0.14), rgba(239, 235, 245, 0.95) 60%);
+    }
+
+    .mobile-device {
+      width: 100%;
+      height: 100dvh;
+      max-width: 430px;
+      background: #FAF8FC;
+      display: flex;
+      flex-direction: column;
+      position: relative;
+      overflow: hidden;
+    }
+
+    @media (min-width: 640px) {
+      .mobile-device {
+        height: min(92dvh, 880px);
+        border-radius: 38px;
+        border: 8px solid #1E1529;
+        box-shadow: 0 28px 70px -18px rgba(52, 18, 78, 0.35);
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="mobile-stage sm:p-4">
+    <div id="app" class="mobile-device">
+      <!-- App Header -->
+      <header class="bg-gradient-to-r from-[#34124E] to-[#4B1E6D] text-white px-4 pt-3.5 pb-3 shrink-0 shadow-sm z-20">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-9 h-9 rounded-2xl bg-[#F5B800] text-[#2A0E40] font-extrabold text-sm flex items-center justify-center shadow-xs shrink-0">
+              CS
+            </div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h1 class="font-extrabold text-sm tracking-tight truncate">CampusSwap</h1>
+                <span id="plusHeaderBadge" class="hidden text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded-full bg-[#F5B800] text-[#2A0E40]">
+                  Plus
+                </span>
+              </div>
+              <p id="headerSubtitle" class="text-[10px] text-purple-200 truncate">UiTM Second-Hand Marketplace</p>
+            </div>
+          </div>
+
+          <button
+            id="langBtn"
+            onclick="toggleLang()"
+            class="px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 border border-white/20 text-[11px] font-bold tracking-wide transition shrink-0"
+          >
+            EN | BM
+          </button>
+        </div>
+      </header>
+
+      <!-- Scrollable Viewport Content -->
+      <main id="viewport" class="flex-1 overflow-y-auto no-scrollbar relative"></main>
+
+      <!-- Escrow Detail Modal / Sheet -->
+      <div id="detailModal" class="hidden absolute inset-0 z-40 bg-black/50 backdrop-blur-[2px] flex items-end">
+        <div id="detailModalCard" class="w-full max-h-[90%] bg-white rounded-t-3xl overflow-y-auto no-scrollbar shadow-2xl"></div>
+      </div>
+
+      <!-- Quick Chat Drawer -->
+      <div id="chatDrawer" class="hidden absolute inset-0 z-50 bg-black/50 backdrop-blur-[2px] flex items-end">
+        <div id="chatDrawerCard" class="w-full h-[80%] bg-white rounded-t-3xl flex flex-col shadow-2xl overflow-hidden"></div>
+      </div>
+
+      <!-- Verified Campus Safe-Spot QR Handoff Modal -->
+      <div id="handoffModal" class="hidden absolute inset-0 z-50 bg-[#1B0A2B]/65 backdrop-blur-[2px] flex items-end">
+        <div id="handoffModalCard" class="w-full max-h-[92%] bg-white rounded-t-3xl overflow-y-auto no-scrollbar shadow-2xl"></div>
+      </div>
+
+      <!-- Toast Notification -->
+      <div id="toast" class="hidden absolute bottom-20 left-4 right-4 z-[60] toast-pop pointer-events-none">
+        <div class="bg-[#241036] text-white text-xs font-medium px-3.5 py-2.5 rounded-2xl shadow-lg border border-[#D4A017]/50 flex items-center gap-2">
+          <span class="text-[#F5B800]">✦</span>
+          <span id="toastText" class="flex-1">Updated</span>
+        </div>
+      </div>
+
+      <!-- Bottom Navigation Bar (4 Core Flows) -->
+      <nav class="bg-white border-t border-purple-950/10 px-2 py-1.5 grid grid-cols-4 gap-1 shrink-0 z-20">
+        <button data-tab="feed" onclick="setTab('feed')" class="nav-item flex flex-col items-center py-1.5 rounded-2xl text-[11px] font-semibold transition">
+          <span class="text-base leading-none mb-0.5">🛍️</span>
+          <span data-i18n="nav_feed">Feed</span>
+        </button>
+        <button data-tab="sell" onclick="setTab('sell')" class="nav-item flex flex-col items-center py-1.5 rounded-2xl text-[11px] font-semibold transition">
+          <span class="text-base leading-none mb-0.5">➕</span>
+          <span data-i18n="nav_sell">Sell</span>
+        </button>
+        <button data-tab="deals" onclick="setTab('deals')" class="nav-item flex flex-col items-center py-1.5 rounded-2xl text-[11px] font-semibold transition relative">
+          <span class="text-base leading-none mb-0.5">🛡️</span>
+          <span data-i18n="nav_deals">Saved & Deals</span>
+          <span id="dealsDot" class="hidden absolute top-1 right-5 w-2 h-2 rounded-full bg-[#D4A017]"></span>
+        </button>
+        <button data-tab="profile" onclick="setTab('profile')" class="nav-item flex flex-col items-center py-1.5 rounded-2xl text-[11px] font-semibold transition">
+          <span class="text-base leading-none mb-0.5">🎓</span>
+          <span data-i18n="nav_profile">Profile</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <script>
+    // =========================================================================
+    // Bilingual Copy
+    // =========================================================================
+    const COPY = {
+      en: {
+        subtitle: 'UiTM Second-Hand Marketplace',
+        nav_feed: 'Feed',
+        nav_sell: 'Sell',
+        nav_deals: 'Saved & Deals',
+        nav_profile: 'Profile',
+        search_ph: 'Search textbooks, MAF661, lab coat, hostel...',
+        verified: 'Verified Student',
+        reserve_escrow: 'Place Escrow Offer',
+        chat_seller: 'Chat Seller',
+        saved_tab: 'Saved Items',
+        deals_tab: 'Escrow & Offers',
+        publish: 'Publish Listing',
+        plus_active: 'CampusSwap Plus Active',
+        plus_cta: 'Activate CampusSwap Plus (RM 4.90/sem)',
+        bundle_builder: 'Graduation & Semester Pack Builder',
+        trial_badge: '24h Borrow-to-Buy',
+        safe_qr: 'Safe-Spot QR Pass',
+        karma_label: 'Legacy Karma'
+      },
+      bm: {
+        subtitle: 'Pasaran Barang Terpakai Pelajar UiTM',
+        nav_feed: 'Suapan',
+        nav_sell: 'Jual',
+        nav_deals: 'Simpan & Deal',
+        nav_profile: 'Profil',
+        search_ph: 'Cari buku, MAF661, kot makmal, hostel...',
+        verified: 'Pelajar Disahkan',
+        reserve_escrow: 'Buat Tawaran Eskrow',
+        chat_seller: 'Sembang Penjual',
+        saved_tab: 'Item Disimpan',
+        deals_tab: 'Eskrow & Tawaran',
+        publish: 'Terbit Iklan',
+        plus_active: 'CampusSwap Plus Aktif',
+        plus_cta: 'Aktifkan CampusSwap Plus (RM 4.90/sem)',
+        bundle_builder: 'Pembina Pek Semester & Graduasi',
+        trial_badge: 'Cuba-Beli 24j',
+        safe_qr: 'Pas QR Safe-Spot',
+        karma_label: 'Karma Legasi'
+      }
+    };
+
+    const CATEGORIES = ['All', 'Textbooks', 'Apparel', 'Footwear', 'Electronics', 'Hostel'];
+    const CAMPUSES = ['All UiTM', 'Shah Alam', 'Puncak Alam', 'Seremban'];
+    const COURSE_CODES = ['All Courses', 'MAF661', 'ACC', 'CS', 'ENG'];
+    const LIFECYCLE_TAGS = ['All Tags', 'Final Exam Rescue', 'Sem Break Clearout', 'FYP Hand-Me-Down'];
+    const ESCROW_STAGES = ['Reserved', 'Meetup Verified', 'Released'];
+
+    const SAFE_SPOTS = {
+      'Shah Alam': ['PTAR Main Lobby', 'Kolej Melati Guardhouse', 'Faculty Cafe (FSKM)'],
+      'Puncak Alam': ['FSK Sports Complex', 'Kolej Rafflesia Security Desk', 'Library Atrium'],
+      'Seremban': ['Kolej Nilam Lobby', 'Student Centre Checkpoint', 'Main Gate Guardhouse']
+    };
+
+    // =========================================================================
+    // Stateful App Data
+    // =========================================================================
+    const state = {
+      lang: 'en',
+      tab: 'feed',
+      dealsSubTab: 'deals', // 'deals' | 'saved'
+      search: '',
+      category: 'All',
+      campus: 'All UiTM',
+      courseCode: 'All Courses',
+      lifecycleTag: 'All Tags',
+      trialOnly: false,
+      bundleIds: ['l-1', 'l-2'],
+      karmaPoints: 185,
+      karmaWaiverActive: false,
+      selectedItemId: null,
+      activeChatId: null,
+      activeHandoffDealId: null,
+      handoffTimerSec: 18 * 60 + 42,
+      handoffCheckIns: {},
+      plusEnabled: false,
+      savedIds: ['l-1', 'l-3'],
+      listings: [
+        {
+          id: 'l-1',
+          title: 'Financial Accounting & Reporting Notes + Past Papers',
+          price: 32,
+          category: 'Textbooks',
+          condition: 'Like New',
+          campus: 'Shah Alam',
+          pickup: 'PTAR Main Lobby',
+          seller: 'Nurul Aina',
+          faculty: 'Faculty of Accountancy',
+          matric: '202384****',
+          rating: 4.9,
+          swaps: 14,
+          boosted: true,
+          emoji: '📚',
+          courseCode: 'MAF661',
+          lifecycleTag: 'Final Exam Rescue',
+          borrowToBuy: true,
+          karmaReward: 15,
+          desc: 'Clean highlighted notes and solved past papers. Ideal for final exam revision.'
+        },
+        {
+          id: 'l-2',
+          title: 'UiTM Maroon Varsity Jacket (Size L)',
+          price: 45,
+          category: 'Apparel',
+          condition: 'Very Good',
+          campus: 'Shah Alam',
+          pickup: 'Kolej Melati Guardhouse',
+          seller: 'Nurul Aina',
+          faculty: 'Faculty of Accountancy',
+          matric: '202384****',
+          rating: 4.9,
+          swaps: 14,
+          boosted: false,
+          emoji: '🧥',
+          courseCode: 'ACC',
+          lifecycleTag: 'FYP Hand-Me-Down',
+          borrowToBuy: true,
+          karmaReward: 20,
+          desc: 'Freshly laundered cotton blend jacket. No stains or zipper defects.'
+        },
+        {
+          id: 'l-3',
+          title: 'Running Shoes UK 8 (Lightweight Mesh)',
+          price: 68,
+          category: 'Footwear',
+          condition: 'Good',
+          campus: 'Puncak Alam',
+          pickup: 'FSK Sports Complex',
+          seller: 'Amirul Hakim',
+          faculty: 'FSR',
+          matric: '202367****',
+          rating: 4.7,
+          swaps: 6,
+          boosted: false,
+          emoji: '👟',
+          courseCode: 'ENG',
+          lifecycleTag: 'Sem Break Clearout',
+          borrowToBuy: false,
+          karmaReward: 25,
+          desc: 'Great grip for jogging around campus. Includes spare laces.'
+        },
+        {
+          id: 'l-4',
+          title: 'iPad 9th Gen 64GB + Stylus',
+          price: 890,
+          category: 'Electronics',
+          condition: 'Like New',
+          campus: 'Shah Alam',
+          pickup: 'Faculty Cafe (FSKM)',
+          seller: 'Daniel Irfan',
+          faculty: 'FSKM',
+          matric: '202290****',
+          rating: 5.0,
+          swaps: 11,
+          boosted: true,
+          emoji: '💻',
+          courseCode: 'CS',
+          lifecycleTag: 'FYP Hand-Me-Down',
+          borrowToBuy: true,
+          karmaReward: 30,
+          desc: 'Battery healthy, matte screen protector installed. Ready for lecture notes.'
+        },
+        {
+          id: 'l-5',
+          title: 'Foldable Hostel Study Lamp + Extension',
+          price: 26,
+          category: 'Hostel',
+          condition: 'Good',
+          campus: 'Seremban',
+          pickup: 'Kolej Nilam Lobby',
+          seller: 'Siti Balqis',
+          faculty: 'FSPPP',
+          matric: '202455****',
+          rating: 4.9,
+          swaps: 8,
+          boosted: false,
+          emoji: '💡',
+          courseCode: 'ACC',
+          lifecycleTag: 'Sem Break Clearout',
+          borrowToBuy: false,
+          karmaReward: 35,
+          desc: 'Clearing hostel before semester break. Warm & cool light modes.'
+        },
+        {
+          id: 'l-6',
+          title: 'Engineering Lab Coat + Scientific Calculator FX-570',
+          price: 54,
+          category: 'Apparel',
+          condition: 'Very Good',
+          campus: 'Puncak Alam',
+          pickup: 'FSK Sports Complex',
+          seller: 'Luqman Zaki',
+          faculty: 'Engineering',
+          matric: '202318****',
+          rating: 4.8,
+          swaps: 5,
+          boosted: false,
+          emoji: '🥼',
+          courseCode: 'ENG',
+          lifecycleTag: 'Final Exam Rescue',
+          borrowToBuy: true,
+          karmaReward: 25,
+          desc: 'Approved lab coat (Size M) paired with working scientific calculator.'
+        }
+      ],
+      deals: [
+        {
+          id: 'd-101',
+          listingId: 'l-1',
+          title: 'Financial Accounting & Reporting Notes + Past Papers',
+          price: 32,
+          commission: 1.6,
+          campus: 'Shah Alam',
+          pickup: 'PTAR Main Lobby',
+          seller: 'Nurul Aina',
+          stageIndex: 1, // 0: Reserved, 1: Meetup Verified, 2: Released
+          emoji: '📚',
+          trialMode: true,
+          qrCode: 'CS-QR-8841-SHAH',
+          karmaEarned: 15
+        }
+      ],
+      chats: {
+        'l-1': [
+          { sender: 'seller', text: 'Hi! Still available for PTAR meetup after 2 PM.' },
+          { sender: 'me', text: 'Awesome, can we hold it in CampusSwap Escrow?' }
+        ],
+        'l-4': [
+          { sender: 'seller', text: 'Comes with charger and folio case.' }
+        ]
+      }
+    };
+
+    // Start live safety countdown ticker for Safe-Spot QR Pass modal
+    setInterval(() => {
+      if (!state.activeHandoffDealId) return;
+      state.handoffTimerSec = Math.max(0, state.handoffTimerSec - 1);
+      const timerEl = document.getElementById('handoffCountdown');
+      if (timerEl) timerEl.textContent = formatCountdown(state.handoffTimerSec);
+    }, 1000);
+
+    // =========================================================================
+    // Helpers
+    // =========================================================================
+    function t(key) {
+      return (COPY[state.lang] && COPY[state.lang][key]) || COPY.en[key] || key;
+    }
+
+    function formatCountdown(sec) {
+      const m = String(Math.floor(sec / 60)).padStart(2, '0');
+      const s = String(sec % 60).padStart(2, '0');
+      return `${m}:${s}`;
+    }
+
+    function toggleBundleItem(id, e) {
+      if (e) e.stopPropagation();
+      if (state.bundleIds.includes(id)) {
+        state.bundleIds = state.bundleIds.filter(x => x !== id);
+        showToast('Removed from Semester Pack');
+      } else {
+        state.bundleIds.push(id);
+        showToast('Added to Semester Pack');
+      }
+      render();
+      if (state.selectedItemId === id) openDetailModal(id);
+    }
+
+    function getBundleSummary() {
+      const items = state.listings.filter(x => state.bundleIds.includes(x.id));
+      const rawTotal = items.reduce((sum, x) => sum + x.price, 0);
+      const sameSeller = items.length > 1 && new Set(items.map(x => x.seller)).size === 1;
+      const discountRate = items.length >= 2 ? (sameSeller ? 0.15 : 0.10) : 0;
+      const discountAmt = +(rawTotal * discountRate).toFixed(2);
+      const finalTotal = +(rawTotal - discountAmt).toFixed(2);
+      return { items, rawTotal, sameSeller, discountRate, discountAmt, finalTotal };
+    }
+
+    function checkoutSemesterPack() {
+      const bundle = getBundleSummary();
+      if (bundle.items.length < 2) {
+        showToast('Select at least 2 items for a Semester Pack');
+        return;
+      }
+      const rate = state.karmaWaiverActive ? 0 : (state.plusEnabled ? 0.03 : 0.05);
+      const commission = +(bundle.finalTotal * rate).toFixed(2);
+      const first = bundle.items[0];
+      state.deals.unshift({
+        id: 'd-pack-' + Date.now(),
+        listingId: first.id,
+        title: `Semester Pack (${bundle.items.length} items · -${Math.round(bundle.discountRate * 100)}%)`,
+        price: bundle.finalTotal,
+        commission,
+        campus: first.campus,
+        pickup: first.pickup,
+        seller: bundle.sameSeller ? first.seller : 'Multi-Faculty Cohort',
+        stageIndex: 0,
+        emoji: '🎒',
+        trialMode: true,
+        qrCode: `CS-PK-${Math.floor(1000 + Math.random() * 9000)}`,
+        karmaEarned: 25
+      });
+      if (state.karmaWaiverActive) {
+        state.karmaWaiverActive = false;
+      }
+      state.bundleIds = [];
+      state.tab = 'deals';
+      state.dealsSubTab = 'deals';
+      render();
+      showToast(`Semester Pack reserved! Saved RM ${bundle.discountAmt.toFixed(2)}`);
+    }
+
+    function redeemKarmaReward(type) {
+      if (type === 'waiver') {
+        if (state.karmaWaiverActive) {
+          showToast('Fee waiver already armed for next escrow');
+          return;
+        }
+        if (state.karmaPoints < 100) {
+          showToast('Need 100 Karma Points for fee waiver');
+          return;
+        }
+        state.karmaPoints -= 100;
+        state.karmaWaiverActive = true;
+        render();
+        showToast('100 Karma redeemed: 0% escrow fee armed!');
+      } else if (type === 'boost') {
+        if (state.karmaPoints < 75) {
+          showToast('Need 75 Karma Points for priority boost');
+          return;
+        }
+        state.karmaPoints -= 75;
+        if (state.listings[0]) state.listings[0].boosted = true;
+        render();
+        showToast('75 Karma redeemed: Top listing boosted 48h!');
+      } else if (type === 'drop') {
+        if (state.karmaPoints < 120) {
+          showToast('Need 120 Karma Points for priority hostel drop');
+          return;
+        }
+        state.karmaPoints -= 120;
+        render();
+        showToast('120 Karma redeemed: Priority Kolej drop unlocked!');
+      }
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      document.getElementById('toastText').textContent = msg;
+      el.classList.remove('hidden');
+      clearTimeout(showToast._timer);
+      showToast._timer = setTimeout(() => el.classList.add('hidden'), 2400);
+    }
+
+    function toggleLang() {
+      state.lang = state.lang === 'en' ? 'bm' : 'en';
+      document.getElementById('langBtn').textContent = state.lang === 'en' ? 'EN | BM' : 'BM | EN';
+      document.getElementById('headerSubtitle').textContent = t('subtitle');
+      document.querySelectorAll('[data-i18n]').forEach(el => {
+        el.textContent = t(el.getAttribute('data-i18n'));
+      });
+      render();
+      showToast(state.lang === 'bm' ? 'Bahasa Melayu aktif' : 'English active');
+    }
+
+    function setTab(tab) {
+      state.tab = tab;
+      closeDetailModal();
+      render();
+    }
+
+    function toggleSave(id, e) {
+      if (e) e.stopPropagation();
+      if (state.savedIds.includes(id)) {
+        state.savedIds = state.savedIds.filter(x => x !== id);
+        showToast('Removed from saved');
+      } else {
+        state.savedIds.push(id);
+        showToast('Saved to wishlist');
+      }
+      render();
+      if (state.selectedItemId === id) openDetailModal(id);
+    }
+
+    // =========================================================================
+    // Main Render
+    // =========================================================================
+    function render() {
+      document.getElementById('plusHeaderBadge').classList.toggle('hidden', !state.plusEnabled);
+      document.getElementById('dealsDot').classList.toggle('hidden', state.deals.length === 0);
+
+      document.querySelectorAll('.nav-item').forEach(btn => {
+        const active = btn.getAttribute('data-tab') === state.tab;
+        btn.className = `nav-item flex flex-col items-center py-1.5 rounded-2xl text-[11px] font-semibold transition relative ${
+          active ? 'bg-[#4B1E6D]/10 text-[#4B1E6D]' : 'text-slate-400 hover:text-slate-700'
+        }`;
+      });
+
+      const viewport = document.getElementById('viewport');
+      if (state.tab === 'feed') viewport.innerHTML = renderFeed();
+      else if (state.tab === 'sell') viewport.innerHTML = renderSell();
+      else if (state.tab === 'deals') viewport.innerHTML = renderDeals();
+      else if (state.tab === 'profile') viewport.innerHTML = renderProfile();
+
+      if (state.tab === 'sell') updateSellPreview();
+    }
+
+    // =========================================================================
+    // 1. FEED (HOME)
+    // =========================================================================
+    function renderFeed() {
+      const q = state.search.trim().toLowerCase();
+      const filtered = state.listings.filter(item => {
+        const catOk = state.category === 'All' || item.category === state.category;
+        const campOk = state.campus === 'All UiTM' || item.campus === state.campus;
+        const qOk = !q ||
+          item.title.toLowerCase().includes(q) ||
+          item.campus.toLowerCase().includes(q) ||
+          item.category.toLowerCase().includes(q);
+        return catOk && campOk && qOk;
+      });
+
+      return `
+        <div class="p-3.5 space-y-3 pb-6">
+          <!-- Search + Campus Filter -->
+          <div class="space-y-2">
+            <div class="relative">
+              <input
+                type="text"
+                value="${state.search.replace(/"/g, '&quot;')}"
+                oninput="state.search = this.value; render();"
+                placeholder="${t('search_ph')}"
+                class="w-full pl-9 pr-3 py-2.5 rounded-2xl bg-white border border-purple-950/10 text-xs focus:outline-none focus:border-[#4B1E6D] shadow-2xs"
+              />
+              <span class="absolute left-3 top-3 text-xs text-slate-400">🔍</span>
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${CAMPUSES.map(c => {
+                const active = state.campus === c;
+                return `
+                  <button
+                    onclick="state.campus = '${c}'; render();"
+                    class="px-3 py-1 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+                      active
+                        ? 'bg-[#34124E] text-[#F5B800]'
+                        : 'bg-white text-slate-600 border border-purple-950/10'
+                    }"
+                  >📍 ${c}</button>
+                `;
+              }).join('')}
+            </div>
+
+            <!-- Course-Code Compatibility Matcher + Borrow-to-Buy Trial Toggle -->
+            <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              ${COURSE_CODES.map(code => {
+                const active = state.courseCode === code;
+                return `
+                  <button
+                    onclick="state.courseCode = '${code}'; render();"
+                    class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
+                      active
+                        ? 'bg-[#F5B800] text-[#2A0E40]'
+                        : 'bg-purple-50 text-[#4B1E6D] border border-[#4B1E6D]/15'
+                    }"
+                  >🎓 ${code}</button>
+                `;
+              }).join('')}
+              <button
+                onclick="state.trialOnly = !state.trialOnly; render();"
+                class="px-2.5 py-1 rounded-full text-[10px] font-bold whitespace-nowrap transition ${
+                  state.trialOnly
+                    ? 'bg-emerald-700 text-white'
+                    : 'bg-white text-emerald-800 border border-emerald-700/25'
+                }"
+              >⏱️ ${t('trial_badge')}</button>
+            </div>
+
+            <!-- Semester Lifecycle Filter -->
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${LIFECYCLE_TAGS.map(tag => {
+                const active = state.lifecycleTag === tag;
+                return `
+                  <button
+                    onclick="state.lifecycleTag = '${tag}'; render();"
+                    class="px-2.5 py-1 rounded-full text-[10px] font-semibold whitespace-nowrap transition ${
+                      active
+                        ? 'bg-[#4B1E6D] text-white'
+                        : 'bg-white text-slate-600 border border-purple-950/10'
+                    }"
+                  >🗓️ ${tag}</button>
+                `;
+              }).join('')}
+            </div>
+
+            <div class="flex gap-1.5 overflow-x-auto no-scrollbar">
+              ${CATEGORIES.map(cat => {
+                const active = state.category === cat;
+                return `
+                  <button
+                    onclick="state.category = '${cat}'; render();"
+                    class="px-3 py-1.5 rounded-full text-[11px] font-semibold whitespace-nowrap transition ${
+                      active
+                        ? 'bg-[#4B1E6D] text-white shadow-xs'
+                        : 'bg-white text-slate-600 border border-purple-950/10'
+                    }"
+                  >${cat}</button>
+                `;
+              }).join('')}
+            </div>
+          </div>
+
+          <!-- Graduation & Semester Pack Bundle Builder -->
+          ${(() => {
+            const b = getBundleSummary();
+            return `
+              <div class="bg-gradient-to-r from-[#34124E] to-[#4B1E6D] text-white rounded-2xl p-3 space-y-2 shadow-xs">
+                <div class="flex items-center justify-between gap-2">
+                  <div>
+                    <div class="text-[11px] font-extrabold text-[#F5B800]">🎒 ${t('bundle_builder')}</div>
+                    <div class="text-[10px] text-purple-100">
+                      ${b.items.length} selected · ${b.sameSeller ? 'Same-Seller 15% off' : b.items.length >= 2 ? 'Multi-Swap 10% off' : 'Pick 2+ items to bundle'}
+                    </div>
+                  </div>
+                  <button
+                    onclick="checkoutSemesterPack()"
+                    class="px-3 py-1.5 rounded-xl bg-[#F5B800] text-[#2A0E40] font-extrabold text-[10px] shrink-0 ${b.items.length < 2 ? 'opacity-50' : ''}"
+                  >
+                    Lock RM ${b.finalTotal.toFixed(0)}
+                  </button>
+                </div>
+                ${b.items.length > 0 ? `
+                  <div class="flex items-center justify-between text-[10px] bg-white/10 rounded-xl px-2.5 py-1.5">
+                    <span class="truncate">${b.items.map(i => i.emoji).join(' ')} ${b.items.map(i => i.title.split(' ')[0]).join(' + ')}</span>
+                    <span class="font-bold text-[#F5B800] shrink-0 ml-2">Save RM ${b.discountAmt.toFixed(2)}</span>
+                  </div>
+                ` : ''}
+              </div>
+            `;
+          })()}
+
+          <!-- Listings Grid -->
+          <div class="grid grid-cols-2 gap-2.5">
+            ${filtered.length === 0 ? `
+              <div class="col-span-2 bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-purple-950/15">
+                No listings found for this filter.
+              </div>
+            ` : filtered.map(item => {
+              const saved = state.savedIds.includes(item.id);
+              const bundled = state.bundleIds.includes(item.id);
+              return `
+                <div
+                  onclick="openDetailModal('${item.id}')"
+                  class="bg-white rounded-2xl border ${bundled ? 'border-[#D4A017] ring-1 ring-[#D4A017]/50' : 'border-purple-950/10'} overflow-hidden shadow-2xs hover:shadow-md transition cursor-pointer flex flex-col"
+                >
+                  <div class="h-28 bg-[#F4EFFA] relative flex items-center justify-center text-4xl">
+                    <span>${item.emoji}</span>
+                    ${item.boosted ? `
+                      <span class="absolute top-2 left-2 bg-[#F5B800] text-[#2A0E40] text-[9px] font-extrabold px-1.5 py-0.5 rounded-md">
+                        ⚡ BOOST
+                      </span>
+                    ` : `
+                      <span class="absolute top-2 left-2 bg-[#34124E]/90 text-white text-[8px] font-bold px-1.5 py-0.5 rounded-md">
+                        ${item.courseCode}
+                      </span>
+                    `}
+                    <button
+                      onclick="toggleSave('${item.id}', event)"
+                      class="absolute top-2 right-2 w-7 h-7 rounded-full bg-white/95 flex items-center justify-center text-xs shadow-xs"
+                    >${saved ? '❤️' : '🤍'}</button>
+                    <button
+                      onclick="toggleBundleItem('${item.id}', event)"
+                      class="absolute bottom-2 left-2 px-1.5 py-0.5 rounded-md text-[9px] font-extrabold shadow-xs ${
+                        bundled ? 'bg-[#F5B800] text-[#2A0E40]' : 'bg-white/95 text-[#4B1E6D]'
+                      }"
+                    >${bundled ? '✓ Pack' : '+ Pack'}</button>
+                    ${item.borrowToBuy ? `
+                      <span class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded-md text-[8px] font-bold bg-emerald-700 text-white">
+                        24h Trial
+                      </span>
+                    ` : ''}
+                  </div>
+                  <div class="p-2.5 flex-1 flex flex-col justify-between">
+                    <div>
+                      <div class="flex items-baseline justify-between gap-1">
+                        <span class="text-sm font-extrabold text-[#4B1E6D]">RM ${item.price}</span>
+                        <span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-purple-50 text-[#4B1E6D]">${item.condition}</span>
+                      </div>
+                      <h3 class="text-xs font-semibold text-slate-800 line-clamp-2 mt-1 leading-snug">${item.title}</h3>
+                      <div class="mt-1 text-[9px] font-semibold text-[#63298E] truncate">🗓️ ${item.lifecycleTag}</div>
+                    </div>
+                    <div class="mt-2 pt-1.5 border-t border-slate-100 space-y-1">
+                      <div class="text-[10px] text-slate-500 truncate">📍 ${item.campus} · ${item.pickup}</div>
+                      <div class="flex items-center justify-between text-[9px] font-semibold text-emerald-700">
+                        <span>+${item.karmaReward} Karma</span>
+                        <span class="text-slate-600">★ ${item.rating}</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // Escrow Detail Modal
+    // =========================================================================
+    function openDetailModal(id) {
+      const item = state.listings.find(x => x.id === id);
+      if (!item) return;
+      state.selectedItemId = id;
+
+      const commissionRate = state.karmaWaiverActive ? 0 : (state.plusEnabled ? 0.03 : 0.05);
+      const commission = +(item.price * commissionRate).toFixed(2);
+      const total = +(item.price + commission).toFixed(2);
+      const saved = state.savedIds.includes(item.id);
+      const bundled = state.bundleIds.includes(item.id);
+
+      const modal = document.getElementById('detailModal');
+      const card = document.getElementById('detailModalCard');
+
+      card.innerHTML = `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold uppercase tracking-wider text-[#4B1E6D]">Escrow Listing Detail</span>
+            <button onclick="closeDetailModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-sm">✕</button>
+          </div>
+
+          <div class="h-36 rounded-2xl bg-[#F4EFFA] flex items-center justify-center text-6xl relative">
+            <span>${item.emoji}</span>
+            <button
+              onclick="toggleSave('${item.id}')"
+              class="absolute top-3 right-3 px-2.5 py-1 rounded-full bg-white text-xs font-semibold shadow-xs"
+            >${saved ? '❤️ Saved' : '🤍 Save'}</button>
+            <button
+              onclick="toggleBundleItem('${item.id}')"
+              class="absolute bottom-3 left-3 px-2.5 py-1 rounded-full text-xs font-bold shadow-xs ${
+                bundled ? 'bg-[#F5B800] text-[#2A0E40]' : 'bg-white text-[#4B1E6D]'
+              }"
+            >${bundled ? '✓ In Semester Pack' : '+ Add to Semester Pack'}</button>
+          </div>
+
+          <div class="flex flex-wrap gap-1.5 text-[10px] font-bold">
+            <span class="px-2 py-0.5 rounded-full bg-purple-100 text-[#34124E]">🎓 ${item.courseCode}</span>
+            <span class="px-2 py-0.5 rounded-full bg-amber-100 text-[#4B1E6D]">🗓️ ${item.lifecycleTag}</span>
+            ${item.borrowToBuy ? '<span class="px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">⏱️ 24h Borrow-to-Buy</span>' : ''}
+            <span class="px-2 py-0.5 rounded-full bg-slate-100 text-slate-700">✦ +${item.karmaReward} Karma</span>
+          </div>
+
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-2xl font-extrabold text-[#4B1E6D]">RM ${item.price}</span>
+              <span class="text-xs font-semibold px-2.5 py-0.5 rounded-full bg-amber-100 text-[#4B1E6D]">${item.condition}</span>
+            </div>
+            <h2 class="text-sm font-bold text-slate-900 mt-1">${item.title}</h2>
+            <p class="text-xs text-slate-600 mt-1 leading-relaxed">${item.desc}</p>
+          </div>
+
+          <div class="bg-[#FAF8FC] border border-purple-950/10 rounded-2xl p-3 flex items-center justify-between text-xs">
+            <div>
+              <div class="font-bold text-slate-900">${item.seller} <span class="text-emerald-700">✓ UiTM ID</span></div>
+              <div class="text-[11px] text-slate-500">${item.faculty} · ${item.matric} · ${item.swaps} swaps</div>
+            </div>
+            <div class="font-bold text-[#4B1E6D]">★ ${item.rating}</div>
+          </div>
+
+          <div class="bg-purple-50/80 border border-[#4B1E6D]/15 rounded-2xl p-3 text-xs space-y-1">
+            <div class="font-bold text-[#34124E] flex justify-between">
+              <span>🛡️ CampusSwap Escrow Breakdown</span>
+              <span>${Math.round(commissionRate * 100)}% fee</span>
+            </div>
+            <div class="flex justify-between text-slate-600"><span>Item Price</span><span>RM ${item.price.toFixed(2)}</span></div>
+            <div class="flex justify-between text-slate-600"><span>Transaction Commission</span><span>RM ${commission.toFixed(2)}</span></div>
+            <div class="flex justify-between font-extrabold text-slate-900 pt-1 border-t border-purple-950/10">
+              <span>Total Held Until Meetup</span><span>RM ${total.toFixed(2)}</span>
+            </div>
+            <div class="text-[11px] text-slate-500 pt-0.5">📍 Pickup: ${item.campus} — ${item.pickup}</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <button
+              onclick="closeDetailModal(); openChatDrawer('${item.id}');"
+              class="py-3 rounded-2xl border border-[#4B1E6D] text-[#4B1E6D] font-bold text-xs hover:bg-purple-50 transition"
+            >
+              💬 ${t('chat_seller')}
+            </button>
+            <button
+              onclick="createEscrowDeal('${item.id}')"
+              class="py-3 rounded-2xl bg-[#4B1E6D] hover:bg-[#34124E] text-white font-bold text-xs shadow-sm transition"
+            >
+              🛡️ ${t('reserve_escrow')}
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeDetailModal() {
+      state.selectedItemId = null;
+      document.getElementById('detailModal').classList.add('hidden');
+    }
+
+    function createEscrowDeal(itemId) {
+      const item = state.listings.find(x => x.id === itemId);
+      if (!item) return;
+      const rate = state.plusEnabled ? 0.03 : 0.05;
+      state.deals.unshift({
+        id: 'd-' + Date.now(),
+        listingId: item.id,
+        title: item.title,
+        price: item.price,
+        commission: +(item.price * rate).toFixed(2),
+        campus: item.campus,
+        pickup: item.pickup,
+        seller: item.seller,
+        stageIndex: 0,
+        emoji: item.emoji
+      });
+      closeDetailModal();
+      state.tab = 'deals';
+      state.dealsSubTab = 'deals';
+      render();
+      showToast('Escrow offer placed (Reserved)');
+    }
+
+    // =========================================================================
+    // 2. SELL FLOW
+    // =========================================================================
+    function renderSell() {
+      return `
+        <div class="p-4 space-y-3.5 pb-6">
+          <div>
+            <h2 class="text-base font-extrabold text-[#34124E]">List Second-Hand Item</h2>
+            <p class="text-xs text-slate-500">Sell textbooks, apparel, electronics, or hostel essentials.</p>
+          </div>
+
+          <div class="bg-white rounded-2xl border border-purple-950/10 p-3.5 space-y-3 text-xs">
+            <div>
+              <label class="font-semibold text-slate-700 block mb-1">Title</label>
+              <input id="sTitle" type="text" placeholder="e.g. MAF661 Study Guide / Hostel Fan" class="w-full px-3 py-2.5 rounded-xl border border-slate-200 focus:outline-none focus:border-[#4B1E6D]" />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Campus</label>
+                <select id="sCampus" onchange="syncSafeSpotOptions()" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option>Shah Alam</option>
+                  <option>Puncak Alam</option>
+                  <option>Seremban</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Course / Lab Code</label>
+                <select id="sCourse" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option>MAF661</option>
+                  <option>ACC</option>
+                  <option>CS</option>
+                  <option>ENG</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Semester Tag</label>
+                <select id="sTag" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  <option>Final Exam Rescue</option>
+                  <option>Sem Break Clearout</option>
+                  <option>FYP Hand-Me-Down</option>
+                </select>
+              </div>
+              <div>
+                <label class="font-semibold text-slate-700 block mb-1">Safe-Spot Checkpoint</label>
+                <select id="sPickup" class="w-full px-2.5 py-2.5 rounded-xl border border-slate-200 bg-white">
+                  ${SAFE_SPOTS['Shah Alam'].map(spot => `<option>${spot}</option>`).join('')}
+                </select>
+              </div>
+            </div>
+
+            <label class="flex items-center justify-between p-2.5 rounded-xl bg-emerald-50 border border-emerald-700/20 cursor-pointer">
+              <div>
+                <div class="font-bold text-emerald-900">⏱️ 24h Borrow-to-Buy Trial</div>
+                <div class="text-[10px] text-emerald-700">Allow classmate to inspect/test on campus before release</div>
+              </div>
+              <input id="sTrial" type="checkbox" checked class="w-4 h-4 accent-emerald-700" />
+            </label>
+
+            <label class="flex items-center justify-between p-3 rounded-2xl bg-[#F5B800]/15 border border-[#D4A017]/40 cursor-pointer">
+              <div>
+                <div class="font-bold text-[#34124E]">⚡ Paid Boost (48 hrs)</div>
+                <div class="text-[11px] text-slate-600">Pin to top of UiTM feed (RM 3.00)</div>
+              </div>
+              <input id="sBoost" type="checkbox" onchange="updateSellPreview()" class="w-4 h-4 accent-[#4B1E6D]" />
+            </label>
+
+            <!-- Live Commission & Net Payout Preview -->
+            <div class="bg-[#FAF8FC] rounded-2xl p-3 border border-purple-950/10 space-y-1">
+              <div class="flex justify-between text-slate-600">
+                <span id="commLabel">Commission (5%)</span>
+                <span id="prevComm">RM 2.50</span>
+              </div>
+              <div class="flex justify-between text-slate-600">
+                <span>Boost Fee</span>
+                <span id="prevBoost">RM 0.00</span>
+              </div>
+              <div class="flex justify-between text-emerald-700 font-semibold">
+                <span>Legacy Karma Earned</span>
+                <span id="prevKarma">+20 Karma</span>
+              </div>
+              <div class="flex justify-between font-extrabold text-[#34124E] pt-1 border-t border-purple-950/10">
+                <span>Estimated Net Payout</span>
+                <span id="prevNet">RM 47.50</span>
+              </div>
+            </div>
+
+            <button onclick="publishListing()" class="w-full py-3 rounded-2xl bg-[#4B1E6D] hover:bg-[#34124E] text-white font-bold transition shadow-sm">
+              ${t('publish')}
+            </button>
+          </div>
+        </div>
+      `;
+    }
+
+    function syncSafeSpotOptions() {
+      const campus = document.getElementById('sCampus')?.value || 'Shah Alam';
+      const select = document.getElementById('sPickup');
+      if (!select) return;
+      const spots = SAFE_SPOTS[campus] || SAFE_SPOTS['Shah Alam'];
+      select.innerHTML = spots.map(spot => `<option>${spot}</option>`).join('');
+    }
+
+    function updateSellPreview() {
+      const price = Math.max(0, parseFloat(document.getElementById('sPrice')?.value || 0));
+      const boosted = !!document.getElementById('sBoost')?.checked;
+      const rate = state.karmaWaiverActive ? 0 : (state.plusEnabled ? 0.03 : 0.05);
+      const comm = price * rate;
+      const boostFee = boosted ? 3 : 0;
+      const net = Math.max(0, price - comm - boostFee);
+      const karmaGain = price <= 35 ? 30 : 15;
+
+      const commLabel = document.getElementById('commLabel');
+      const prevComm = document.getElementById('prevComm');
+      const prevBoost = document.getElementById('prevBoost');
+      const prevKarma = document.getElementById('prevKarma');
+      const prevNet = document.getElementById('prevNet');
+      if (commLabel) commLabel.textContent = `Commission (${Math.round(rate * 100)}%)`;
+      if (prevComm) prevComm.textContent = `RM ${comm.toFixed(2)}`;
+      if (prevBoost) prevBoost.textContent = `RM ${boostFee.toFixed(2)}`;
+      if (prevKarma) prevKarma.textContent = `+${karmaGain} Karma`;
+      if (prevNet) prevNet.textContent = `RM ${net.toFixed(2)}`;
+    }
+
+    function publishListing() {
+      const title = (document.getElementById('sTitle')?.value || '').trim() || 'UiTM Preloved Bundle';
+      const category = document.getElementById('sCategory')?.value || 'Textbooks';
+      const condition = document.getElementById('sCondition')?.value || 'Good';
+      const price = Math.max(1, parseFloat(document.getElementById('sPrice')?.value || 30));
+      const campus = document.getElementById('sCampus')?.value || 'Shah Alam';
+      const courseCode = document.getElementById('sCourse')?.value || 'MAF661';
+      const lifecycleTag = document.getElementById('sTag')?.value || 'Final Exam Rescue';
+      const pickup = (document.getElementById('sPickup')?.value || '').trim() || 'PTAR Main Lobby';
+      const borrowToBuy = !!document.getElementById('sTrial')?.checked;
+      const boosted = !!document.getElementById('sBoost')?.checked;
+
+      const emojiMap = {
+        Textbooks: '📘',
+        Apparel: '👕',
+        Footwear: '👟',
+        Electronics: '🎧',
+        Hostel: '🛏️'
+      };
+
+      const karmaReward = price <= 35 ? 30 : 15;
+      const newId = 'l-' + Date.now();
+      state.listings.unshift({
+        id: newId,
+        title,
+        price,
+        category,
+        condition,
+        campus,
+        pickup,
+        seller: 'Aiman Hakim (You)',
+        faculty: 'FPP · UiTM',
+        matric: '202491****',
+        rating: 5.0,
+        swaps: 12,
+        boosted,
+        emoji: emojiMap[category] || '📦',
+        courseCode,
+        lifecycleTag,
+        borrowToBuy,
+        karmaReward,
+        desc: 'Listed via CampusSwap mobile prototype.'
+      });
+
+      state.karmaPoints += karmaReward;
+      if (state.karmaWaiverActive) state.karmaWaiverActive = false;
+
+      state.category = 'All';
+      state.campus = 'All UiTM';
+      state.courseCode = 'All Courses';
+      state.lifecycleTag = 'All Tags';
+      state.trialOnly = false;
+      state.tab = 'feed';
+      render();
+      showToast(`Published! Earned +${karmaReward} Karma`);
+    }
+
+    function updateSellPreview() {
+      const price = Math.max(0, parseFloat(document.getElementById('sPrice')?.value || 0));
+      const boosted = !!document.getElementById('sBoost')?.checked;
+      const rate = state.plusEnabled ? 0.03 : 0.05;
+      const comm = price * rate;
+      const boostFee = boosted ? 3 : 0;
+      const net = Math.max(0, price - comm - boostFee);
+
+      const commLabel = document.getElementById('commLabel');
+      const prevComm = document.getElementById('prevComm');
+      const prevBoost = document.getElementById('prevBoost');
+      const prevNet = document.getElementById('prevNet');
+      if (commLabel) commLabel.textContent = `Commission (${Math.round(rate * 100)}%)`;
+      if (prevComm) prevComm.textContent = `RM ${comm.toFixed(2)}`;
+      if (prevBoost) prevBoost.textContent = `RM ${boostFee.toFixed(2)}`;
+      if (prevNet) prevNet.textContent = `RM ${net.toFixed(2)}`;
+    }
+
+    function publishListing() {
+      const title = (document.getElementById('sTitle')?.value || '').trim() || 'UiTM Preloved Bundle';
+      const category = document.getElementById('sCategory')?.value || 'Textbooks';
+      const condition = document.getElementById('sCondition')?.value || 'Good';
+      const price = Math.max(1, parseFloat(document.getElementById('sPrice')?.value || 30));
+      const campus = document.getElementById('sCampus')?.value || 'Shah Alam';
+      const pickup = (document.getElementById('sPickup')?.value || '').trim() || 'PTAR Lobby';
+      const boosted = !!document.getElementById('sBoost')?.checked;
+
+      const emojiMap = {
+        Textbooks: '📘',
+        Apparel: '👕',
+        Footwear: '👟',
+        Electronics: '🎧',
+        Hostel: '🛏️'
+      };
+
+      const newId = 'l-' + Date.now();
+      state.listings.unshift({
+        id: newId,
+        title,
+        price,
+        category,
+        condition,
+        campus,
+        pickup,
+        seller: 'Aiman Hakim (You)',
+        faculty: 'FPP · UiTM',
+        matric: '202491****',
+        rating: 5.0,
+        swaps: 12,
+        boosted,
+        emoji: emojiMap[category] || '📦',
+        desc: 'Listed via CampusSwap mobile prototype.'
+      });
+
+      state.category = 'All';
+      state.campus = 'All UiTM';
+      state.tab = 'feed';
+      render();
+      showToast(boosted ? 'Boosted listing live in Feed!' : 'Listing published to Feed!');
+    }
+
+    // =========================================================================
+    // 3. SAVED / DEALS (ESCROW & CHATS)
+    // =========================================================================
+    function renderDeals() {
+      const savedItems = state.listings.filter(x => state.savedIds.includes(x.id));
+
+      return `
+        <div class="p-4 space-y-3.5 pb-6">
+          <div class="grid grid-cols-2 bg-white p-1 rounded-2xl border border-purple-950/10 text-xs font-bold">
+            <button
+              onclick="state.dealsSubTab = 'deals'; render();"
+              class="py-2 rounded-xl transition ${state.dealsSubTab === 'deals' ? 'bg-[#4B1E6D] text-white' : 'text-slate-600'}"
+            >${t('deals_tab')} (${state.deals.length})</button>
+            <button
+              onclick="state.dealsSubTab = 'saved'; render();"
+              class="py-2 rounded-xl transition ${state.dealsSubTab === 'saved' ? 'bg-[#4B1E6D] text-white' : 'text-slate-600'}"
+            >${t('saved_tab')} (${savedItems.length})</button>
+          </div>
+
+          ${state.dealsSubTab === 'deals' ? `
+            <div class="space-y-2.5">
+              ${state.deals.length === 0 ? `
+                <div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-purple-950/15">
+                  No active escrow offers yet. Tap any item in Feed to reserve.
+                </div>
+              ` : state.deals.map((d, idx) => {
+                const stageName = ESCROW_STAGES[d.stageIndex];
+                const isDone = d.stageIndex >= ESCROW_STAGES.length - 1;
+                return `
+                  <div class="bg-white rounded-2xl border border-purple-950/10 p-3.5 space-y-2.5 text-xs">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="flex items-center gap-2.5 min-w-0">
+                        <span class="text-2xl">${d.emoji}</span>
+                        <div class="min-w-0">
+                          <div class="font-bold text-slate-900 truncate">${d.title}</div>
+                          <div class="text-[11px] text-slate-500">📍 ${d.campus} · ${d.pickup}</div>
+                        </div>
+                      </div>
+                      <span class="px-2 py-0.5 rounded-full text-[10px] font-bold shrink-0 ${
+                        isDone ? 'bg-emerald-100 text-emerald-700' : 'bg-amber-100 text-[#4B1E6D]'
+                      }">${stageName}</span>
+                    </div>
+
+                    <!-- 3-Step Escrow Progress -->
+                    <div class="grid grid-cols-3 gap-1">
+                      ${ESCROW_STAGES.map((st, i) => `
+                        <div class="h-1.5 rounded-full ${i <= d.stageIndex ? 'bg-[#4B1E6D]' : 'bg-slate-200'}"></div>
+                      `).join('')}
+                    </div>
+
+                    <div class="flex items-center justify-between pt-1">
+                      <span class="font-bold text-[#34124E]">RM ${d.price} <span class="text-[10px] font-normal text-slate-500">(Fee RM ${d.commission})</span></span>
+                      <div class="flex items-center gap-1.5">
+                        <button onclick="openHandoffModal('${d.id}')" class="px-2.5 py-1.5 rounded-xl bg-[#F5B800] text-[#2A0E40] font-extrabold text-[11px]">
+                          QR Pass
+                        </button>
+                        <button onclick="openChatDrawer('${d.listingId}')" class="px-2.5 py-1.5 rounded-xl bg-purple-50 text-[#4B1E6D] font-bold text-[11px]">
+                          Chat
+                        </button>
+                        ${!isDone ? `
+                          <button onclick="advanceEscrow(${idx})" class="px-3 py-1.5 rounded-xl bg-[#4B1E6D] text-white font-bold text-[11px]">
+                            ${d.stageIndex === 0 ? 'Verify Meetup' : 'Release Funds'}
+                          </button>
+                        ` : '<span class="text-[11px] font-bold text-emerald-700">Released ✓</span>'}
+                      </div>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : `
+            <div class="space-y-2.5">
+              ${savedItems.length === 0 ? `
+                <div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-500 border border-dashed border-purple-950/15">
+                  No saved items yet.
+                </div>
+              ` : savedItems.map(item => `
+                <div onclick="openDetailModal('${item.id}')" class="bg-white rounded-2xl border border-purple-950/10 p-3 flex items-center justify-between gap-3 cursor-pointer">
+                  <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-12 h-12 rounded-xl bg-[#F4EFFA] flex items-center justify-center text-2xl shrink-0">${item.emoji}</div>
+                    <div class="min-w-0">
+                      <div class="text-xs font-bold text-slate-900 truncate">${item.title}</div>
+                      <div class="text-[11px] text-slate-500">RM ${item.price} · ${item.campus}</div>
+                    </div>
+                  </div>
+                  <button onclick="toggleSave('${item.id}', event)" class="text-sm">❤️</button>
+                </div>
+              `).join('')}
+            </div>
+          `}
+        </div>
+      `;
+    }
+
+    function advanceEscrow(idx) {
+      const deal = state.deals[idx];
+      if (!deal || deal.stageIndex >= ESCROW_STAGES.length - 1) return;
+      deal.stageIndex++;
+      if (deal.stageIndex === ESCROW_STAGES.length - 1) {
+        const bonus = deal.karmaEarned || 15;
+        state.karmaPoints += bonus;
+        render();
+        showToast(`Funds released! +${bonus} Legacy Karma awarded`);
+        return;
+      }
+      render();
+      showToast(`Escrow updated: ${ESCROW_STAGES[deal.stageIndex]}`);
+    }
+
+    // =========================================================================
+    // Verified Campus Safe-Spot QR Handoff & Safety Timer Modal
+    // =========================================================================
+    function openHandoffModal(dealId) {
+      const deal = state.deals.find(d => d.id === dealId) || state.deals[0];
+      if (!deal) return;
+      state.activeHandoffDealId = deal.id;
+      const checkedIn = !!state.handoffCheckIns[deal.id];
+
+      const modal = document.getElementById('handoffModal');
+      const card = document.getElementById('handoffModalCard');
+
+      card.innerHTML = `
+        <div class="p-4 space-y-3.5">
+          <div class="flex items-center justify-between">
+            <div>
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#4B1E6D]">Safe-Spot Handoff</span>
+              <h3 class="text-sm font-extrabold text-[#34124E]">${deal.pickup}</h3>
+            </div>
+            <button onclick="closeHandoffModal()" class="w-8 h-8 rounded-full bg-slate-100 text-slate-700 font-bold text-sm">✕</button>
+          </div>
+
+          <div class="bg-[#FAF8FC] border border-purple-950/10 rounded-2xl p-4 flex flex-col items-center text-center space-y-2">
+            <!-- Simulated One-Time QR Matrix -->
+            <div class="grid grid-cols-7 gap-1 p-3 bg-white rounded-2xl border-2 border-[#34124E] shadow-2xs">
+              ${Array.from({ length: 49 }, (_, i) => {
+                const dark = [0,1,2,4,5,6,7,13,14,20,24,28,34,35,41,42,43,44,46,47,48].includes(i) || (i * 7 + deal.price) % 3 === 0;
+                return `<div class="w-3.5 h-3.5 rounded-[2px] ${dark ? 'bg-[#2A0E40]' : 'bg-purple-50'}"></div>`;
+              }).join('')}
+            </div>
+            <div class="text-xs font-extrabold tracking-widest text-[#34124E]">${deal.qrCode || 'CS-QR-8841-SHAH'}</div>
+            <div class="text-[10px] text-slate-500">One-time UiTM pass · ${deal.campus} Checkpoint</div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <div class="bg-purple-50 rounded-2xl p-3">
+              <div class="text-[10px] text-slate-500">Safety Timer</div>
+              <div id="handoffCountdown" class="text-base font-extrabold text-[#34124E]">${formatCountdown(state.handoffTimerSec)}</div>
+            </div>
+            <div class="bg-emerald-50 rounded-2xl p-3">
+              <div class="text-[10px] text-emerald-700">Check-In Status</div>
+              <div class="text-xs font-extrabold text-emerald-900 mt-0.5">${checkedIn ? 'Guardhouse Verified ✓' : 'Awaiting Arrival'}</div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button
+              onclick="checkInSafeSpot('${deal.id}')"
+              class="py-2.5 rounded-2xl border border-[#4B1E6D] text-[#4B1E6D] font-bold text-xs"
+            >
+              📍 Check-In Arrival
+            </button>
+            <button
+              onclick="confirmQrRelease('${deal.id}')"
+              class="py-2.5 rounded-2xl bg-[#4B1E6D] text-white font-bold text-xs"
+            >
+              🛡️ Confirm & Release
+            </button>
+          </div>
+        </div>
+      `;
+
+      modal.classList.remove('hidden');
+    }
+
+    function closeHandoffModal() {
+      state.activeHandoffDealId = null;
+      document.getElementById('handoffModal').classList.add('hidden');
+    }
+
+    function checkInSafeSpot(dealId) {
+      state.handoffCheckIns[dealId] = true;
+      const idx = state.deals.findIndex(d => d.id === dealId);
+      if (idx !== -1 && state.deals[idx].stageIndex < 1) state.deals[idx].stageIndex = 1;
+      openHandoffModal(dealId);
+      render();
+      showToast('Safe-spot check-in logged with campus timer');
+    }
+
+    function confirmQrRelease(dealId) {
+      const idx = state.deals.findIndex(d => d.id === dealId);
+      if (idx !== -1) {
+        const wasReleased = state.deals[idx].stageIndex === 2;
+        state.deals[idx].stageIndex = 2;
+        if (!wasReleased) state.karmaPoints += (state.deals[idx].karmaEarned || 15);
+      }
+      closeHandoffModal();
+      render();
+      showToast('QR verified — escrow released & Karma credited!');
+    }
+
+    // =========================================================================
+    // Quick Chat Drawer
+    // =========================================================================
+    function openChatDrawer(listingId) {
+      const item = state.listings.find(x => x.id === listingId) || state.listings[0];
+      state.activeChatId = item.id;
+      if (!state.chats[item.id]) {
+        state.chats[item.id] = [{ sender: 'seller', text: `Hi! Meetup available at ${item.pickup}.` }];
+      }
+
+      const drawer = document.getElementById('chatDrawer');
+      const card = document.getElementById('chatDrawerCard');
+      const msgs = state.chats[item.id];
+
+      card.innerHTML = `
+        <div class="px-4 py-3 bg-[#34124E] text-white flex items-center justify-between shrink-0">
+          <div class="min-w-0">
+            <div class="text-xs font-bold truncate">${item.seller} · UiTM ✓</div>
+            <div class="text-[10px] text-purple-200 truncate">${item.title} (RM ${item.price})</div>
+          </div>
+          <button onclick="closeChatDrawer()" class="w-8 h-8 rounded-full bg-white/15 font-bold text-sm">✕</button>
+        </div>
+
+        <div id="chatMessages" class="flex-1 overflow-y-auto p-3.5 space-y-2 bg-[#FAF8FC]">
+          ${msgs.map(m => `
+            <div class="max-w-[80%] text-xs px-3 py-2 rounded-2xl ${
+              m.sender === 'me'
+                ? 'ml-auto bg-[#4B1E6D] text-white'
+                : 'mr-auto bg-white border border-purple-950/10 text-slate-800'
+            }">${m.text}</div>
+          `).join('')}
+        </div>
+
+        <form onsubmit="sendChatMessage(event, '${item.id}')" class="p-2.5 bg-white border-t border-slate-100 flex gap-2 shrink-0">
+          <input id="chatText" type="text" placeholder="Type offer or meetup time..." class="flex-1 px-3 py-2 rounded-xl bg-slate-100 text-xs focus:outline-none focus:ring-1 focus:ring-[#4B1E6D]" />
+          <button type="submit" class="px-4 py-2 rounded-xl bg-[#4B1E6D] text-white font-bold text-xs">Send</button>
+        </form>
+      `;
+
+      drawer.classList.remove('hidden');
+    }
+
+    function closeChatDrawer() {
+      state.activeChatId = null;
+      document.getElementById('chatDrawer').classList.add('hidden');
+    }
+
+    function sendChatMessage(e, listingId) {
+      e.preventDefault();
+      const input = document.getElementById('chatText');
+      const text = (input?.value || '').trim();
+      if (!text) return;
+      state.chats[listingId].push({ sender: 'me', text });
+      openChatDrawer(listingId);
+    }
+
+    // =========================================================================
+    // 4. PROFILE
+    // =========================================================================
+    function renderProfile() {
+      const completedSwaps = 12 + state.deals.filter(d => d.stageIndex === 2).length;
+      const activeListings = state.listings.filter(x => x.seller.includes('You')).length + 2;
+
+      return `
+        <div class="p-4 space-y-3.5 pb-6">
+          <!-- Verified UiTM Student ID Card -->
+          <div class="rounded-3xl bg-gradient-to-br from-[#34124E] via-[#4B1E6D] to-[#63298E] text-white p-4 shadow-md relative overflow-hidden">
+            <div class="flex items-center justify-between">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider text-[#F5B800]">Verified Student ID</span>
+              <span class="text-[10px] bg-white/15 px-2 py-0.5 rounded-full font-semibold">UiTM Shah Alam</span>
+            </div>
+            <div class="mt-3 flex items-center gap-3">
+              <div class="w-12 h-12 rounded-2xl bg-[#F5B800] text-[#2A0E40] font-extrabold text-base flex items-center justify-center shrink-0">
+                AH
+              </div>
+              <div>
+                <div class="text-sm font-extrabold">Aiman Hakim</div>
+                <div class="text-[11px] text-purple-200">202491**** · Faculty of Accountancy</div>
+              </div>
+            </div>
+            <div class="grid grid-cols-3 gap-2 mt-4 text-center">
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-sm font-extrabold text-[#F5B800]">${activeListings}</div>
+                <div class="text-[10px] text-purple-100">Active Listings</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-sm font-extrabold text-[#F5B800]">${completedSwaps}</div>
+                <div class="text-[10px] text-purple-100">Completed Swaps</div>
+              </div>
+              <div class="bg-white/10 rounded-xl p-2">
+                <div class="text-sm font-extrabold text-[#F5B800]">4.9 ★</div>
+                <div class="text-[10px] text-purple-100">Trust Score</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Plus Badge Toggle -->
+          <div class="bg-white rounded-2xl border border-purple-950/10 p-3.5 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-xs font-extrabold text-[#34124E] flex items-center gap-1.5">
+                <span>💎 CampusSwap Plus</span>
+                ${state.plusEnabled ? '<span class="text-[9px] bg-[#F5B800] text-[#2A0E40] px-1.5 py-0.5 rounded-full">ACTIVE</span>' : ''}
+              </div>
+              <div class="text-[11px] text-slate-500 mt-0.5">Lower escrow commission from 5% to 3% + priority alerts.</div>
+            </div>
+            <button
+              onclick="state.plusEnabled = !state.plusEnabled; render(); showToast(state.plusEnabled ? 'Plus badge enabled (3% fee)' : 'Standard student tier (5% fee)');"
+              class="px-3 py-2 rounded-xl text-xs font-bold shrink-0 transition ${
+                state.plusEnabled ? 'bg-emerald-100 text-emerald-800' : 'bg-[#4B1E6D] text-white'
+              }"
+            >
+              ${state.plusEnabled ? 'ON' : 'Enable'}
+            </button>
+          </div>
+
+          <!-- Senior-to-Junior Legacy Karma & Swap Credit -->
+          <div class="bg-white rounded-2xl border border-purple-950/10 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <div>
+                <div class="text-xs font-extrabold text-[#34124E]">✦ ${t('karma_label')} Wallet</div>
+                <div class="text-[10px] text-slate-500">Earned from hand-downs, lab kits & safe QR swaps</div>
+              </div>
+              <span class="px-2.5 py-1 rounded-full bg-[#F5B800]/25 text-[#34124E] text-xs font-extrabold">${state.karmaPoints} pts</span>
+            </div>
+
+            ${state.karmaWaiverActive ? `
+              <div class="text-[11px] font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2">
+                ✓ 0% Escrow Fee Waiver armed for your next transaction
+              </div>
+            ` : ''}
+
+            <div class="grid grid-cols-3 gap-1.5 text-[10px]">
+              <button onclick="redeemKarmaReward('waiver')" class="p-2 rounded-xl bg-purple-50 hover:bg-purple-100 text-[#34124E] font-bold text-center">
+                <div>0% Fee</div>
+                <div class="text-[9px] text-slate-500">100 pts</div>
+              </button>
+              <button onclick="redeemKarmaReward('boost')" class="p-2 rounded-xl bg-amber-50 hover:bg-amber-100 text-[#34124E] font-bold text-center">
+                <div>48h Boost</div>
+                <div class="text-[9px] text-slate-500">75 pts</div>
+              </button>
+              <button onclick="redeemKarmaReward('drop')" class="p-2 rounded-xl bg-emerald-50 hover:bg-emerald-100 text-emerald-900 font-bold text-center">
+                <div>Kolej Drop</div>
+                <div class="text-[9px] text-slate-500">120 pts</div>
+              </button>
+            </div>
+          </div>
+
+          <!-- Compact Campus Rollout Card -->
+          <div class="bg-white rounded-2xl border border-purple-950/10 p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-extrabold text-[#34124E]">Campus Rollout</span>
+              <span class="text-[10px] font-semibold text-[#D4A017]">Expansion Plan</span>
+            </div>
+            <div class="space-y-2 text-xs">
+              <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-purple-50/70">
+                <span class="w-2 h-2 rounded-full bg-[#4B1E6D] mt-1.5 shrink-0"></span>
+                <div>
+                  <div class="font-bold text-slate-900">Phase 1 — UiTM Pilot</div>
+                  <div class="text-[11px] text-slate-600">Shah Alam, Puncak Alam & Seremban campuses.</div>
+                </div>
+              </div>
+              <div class="flex items-start gap-2.5 p-2.5 rounded-xl bg-amber-50/70">
+                <span class="w-2 h-2 rounded-full bg-[#D4A017] mt-1.5 shrink-0"></span>
+                <div>
+                  <div class="font-bold text-slate-900">Phase 2 — IPTA / IPTS Expansion</div>
+                  <div class="text-[11px] text-slate-600">Roll out verified student swaps to other Malaysian universities.</div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    // Boot
+    render();
+  </script>
+</body>
+</html>
